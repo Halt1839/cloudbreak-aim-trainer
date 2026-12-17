@@ -1,0 +1,145 @@
+/* Layout: one navy panel on the left, the live arena fills the rest, weapon stats run along the bottom right. */
+:root {
+  --ink: #141d3d;
+  --ink-2: #202c56;
+  --line: #3b4a80;
+  --cloud: #f0eef5;
+  --haze: #b4bddb;
+  --target: #e8402c;
+  --crit: #ffb21f;
+  --sky: #7cc4ea;
+  --display: "Anybody", "Arial Black", sans-serif;
+  --body: "B612", "Verdana", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { background: #35619f; color: var(--cloud); font: 400 14px/1.5 var(--body); font-variant-numeric: tabular-nums; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+[hidden], body:not([data-screen="menu"]) .only-menu, body:not([data-screen="pause"]) .only-pause,
+body:not([data-screen="results"]) .only-results, body[data-screen="results"] .not-results,
+body[data-screen="play"] #panel, body:not([data-screen="play"]) #hud, body:not([data-screen="play"]) #scope { display: none !important; }
+body[data-mode="fly"] #f-targets { display: none; }
+body:not([data-weapon="sniper"]) .sniper, body:not([data-weapon="assault"]) .assault, body:not([data-weapon="wildcat"]) .wildcat, body[data-weapon="sniper"] .auto,
+body:not([data-melee="scythe"]) .scythe, body:not([data-melee="axe"]) .axe { display: none; } /* wording that depends on what you carry */
+body[data-screen="pause"]:not([data-mode="free"]) :is(#f-weapon, #f-melee) { display: none; } /* scored rounds keep one loadout */
+i { font-style: normal; }
+body[data-screen="play"] { cursor: none; user-select: none; }
+
+/* Panel */
+#panel { position: fixed; inset: 0 auto 0 0; width: min(430px, 100%); background: rgb(20 29 61 / .93); display: flex; flex-direction: column; }
+#panel > header { padding: 28px 28px 18px; }
+h1 { font: 850 40px/1 var(--display); font-stretch: 125%; letter-spacing: -.02em; }
+header p { color: var(--haze); margin-top: 8px; }
+form, #results { flex: 1; min-height: 0; overflow-y: auto; padding: 0 28px 20px; display: flex; flex-direction: column; gap: 22px; scrollbar-color: var(--line) transparent; }
+body[data-screen="results"] form { display: none; }
+fieldset { border: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+legend { font-weight: 700; padding: 0 0 8px; }
+input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+label { position: relative; cursor: pointer; }
+.row span { display: block; padding: 10px 14px; border-left: 4px solid var(--line); background: var(--ink-2); color: var(--haze); font-size: 13px; }
+.row b { display: block; color: var(--cloud); font-size: 15px; }
+.row:hover span { border-color: var(--haze); }
+.row :checked + span { border-color: var(--target); background: #2b396c; color: var(--cloud); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ink-2); }
+.seg.two { grid-template-columns: 1fr 1fr; }
+.seg span { display: block; text-align: center; padding: 8px 4px; color: var(--haze); border-bottom: 3px solid transparent; }
+.seg label:hover span { color: var(--cloud); }
+.seg :checked + span { background: #2b396c; color: var(--cloud); border-color: var(--target); }
+.slide { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.slide input { grid-column: 1 / -1; width: 100%; accent-color: var(--target); height: 22px; }
+.slide output { font-weight: 700; }
+.hint { color: var(--haze); font-size: 12px; margin-top: -6px; }
+:is(.row, .seg label) :focus-visible + span, button:focus-visible, .slide input:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+#panel > footer { padding: 16px 28px 22px; border-top: 1px solid var(--line); }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+button { font: 700 14px/1 var(--body); color: var(--cloud); background: transparent; border: 1px solid var(--line); padding: 14px 16px; cursor: pointer; }
+button:hover { border-color: var(--haze); }
+button:disabled { opacity: .6; cursor: default; }
+button.go { flex: 1 0 150px; background: var(--target); border-color: var(--target); color: #fff; font-size: 16px; }
+button.go:hover { background: #f25540; }
+.keys { color: var(--haze); font-size: 12px; margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.keys span { white-space: nowrap; }
+kbd { font: inherit; color: var(--cloud); background: var(--ink-2); padding: 2px 6px; margin-right: 2px; }
+#error { color: var(--crit); }
+#error:not(:empty) { margin-bottom: 12px; }
+
+/* Weapon stats, gun above melee */
+#specs { position: fixed; right: 24px; bottom: 24px; left: 454px; display: grid; gap: 8px; }
+#specs dl { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
+#specs div { background: rgb(20 29 61 / .86); padding: 8px 14px 9px; }
+#specs dt { color: var(--haze); font-size: 11px; }
+#specs dd { margin: 0; font-weight: 700; font-size: 17px; line-height: 1.3; }
+
+/* Results */
+#results { padding-bottom: 24px; }
+#r-head { font: 700 20px/1 var(--body); }
+#r-head strong { font: 850 92px/.85 var(--display); font-stretch: 125%; letter-spacing: -.04em; }
+#r-how, #r-best { color: var(--haze); margin-top: -8px; }
+#r-how:empty { display: none; }
+#r-grid { display: grid; gap: 22px; }
+#r-stats div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); }
+#r-stats dt { color: var(--haze); }
+#r-stats dd { margin: 0; font-weight: 700; }
+figure { background: #dfe1ec; color: var(--ink); padding: 12px 14px 14px; }
+#shotmap { display: block; width: 100%; max-height: 270px; }
+figcaption { font-size: 13px; }
+body[data-screen="results"] #panel > footer { margin-top: auto; }
+
+/* In play */
+#hud, #scope { position: fixed; inset: 0; pointer-events: none; }
+/* Falloff measured from the reference scope. The lens spans the longer side of the screen, as large as a circle can go. */
+#scope { opacity: 0; background: radial-gradient(circle at center, rgb(14 14 14 / 0) 34.5vmax, rgb(14 14 14 / 0.05) 36.2vmax, rgb(14 14 14 / 0.14) 37.9vmax, rgb(14 14 14 / 0.29) 39.7vmax, rgb(14 14 14 / 0.44) 41.4vmax, rgb(14 14 14 / 0.56) 43.1vmax, rgb(14 14 14 / 0.69) 44.8vmax, rgb(14 14 14 / 0.8) 46.6vmax, rgb(14 14 14 / 0.91) 48.3vmax, rgb(14 14 14 / 1) 50.0vmax); }
+#scope > * { position: absolute; background: rgb(18 18 20 / .56); }
+#scope b:nth-of-type(1) { left: calc(50% - 25vh); right: calc(50% - 25vh); top: calc(50% - .085vh); height: max(1px, .17vh); }
+#scope b:nth-of-type(2) { top: 25vh; bottom: 25vh; left: calc(50% - .085vh); width: max(1px, .17vh); }
+#scope i:nth-of-type(-n+2) { width: calc(50vw - 25vh); height: .4vh; top: calc(50% - .2vh); }
+#scope i:nth-of-type(n+3) { height: 25vh; width: .4vh; left: calc(50% - .2vh); }
+#scope i:nth-of-type(1) { right: calc(50% + 25vh); } #scope i:nth-of-type(2) { left: calc(50% + 25vh); }
+#scope i:nth-of-type(3) { bottom: calc(50% + 25vh); } #scope i:nth-of-type(4) { top: calc(50% + 25vh); }
+#hud > * { position: absolute; }
+#cross { left: 50%; top: 50%; --gap: 40px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+#cross i { position: absolute; background: var(--ink); }
+#cross i:nth-child(-n+2) { width: 14px; height: 2px; top: -1px; }
+#cross i:nth-child(n+3) { width: 2px; height: 14px; left: -1px; }
+#cross i:nth-child(1) { right: var(--gap); } #cross i:nth-child(2) { left: var(--gap); }
+#cross i:nth-child(3) { bottom: var(--gap); } #cross i:nth-child(4) { top: var(--gap); }
+#cross.dot i { display: none; }
+#cross b { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; background: var(--target); border-radius: 50%; }
+#ring, #marker { left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; }
+#arrow { left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; opacity: 0; }
+#arrow path { fill: var(--target); stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
+#ring circle { fill: none; stroke-width: 3; }
+#ring .track { stroke: rgb(20 29 61 / .25); } #ring .fill { stroke: var(--ink); stroke-dasharray: 1; transform: rotate(-90deg); }
+#ring.reload .fill { stroke: var(--target); }
+#marker path { stroke: #fff; stroke-width: 3.2; fill: none; } #marker { opacity: 0; filter: drop-shadow(0 0 1.5px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+#marker.head path { stroke: var(--crit); } #marker.kill path { stroke: var(--target); stroke-width: 5; }
+#marker.on { animation: mark .32s ease-out; }
+@keyframes mark { 0% { opacity: 1; transform: scale(1.45); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+#pops { left: 50%; top: 50%; }
+#pops span { position: absolute; left: 34px; top: -46px; font: 800 26px/1 var(--display); font-stretch: 125%; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: pop .75s ease-out forwards; }
+#pops .lost { color: #fff; left: auto; right: 50%; top: -36vh; translate: 50% 0; white-space: nowrap; font-size: 22px; }
+#pops .head { color: var(--crit); font-size: 34px; }
+@keyframes pop { 0% { transform: translateY(8px); } 15% { transform: none; } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+#count, #note { left: 0; right: 0; text-align: center; color: #fff; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
+#count { top: 26%; font: 850 110px/1 var(--display); font-stretch: 125%; }
+#note { top: calc(50% + 52px); font: 700 15px/1 var(--body); -webkit-text-stroke-width: 5px; }
+.plate { background: rgb(20 29 61 / .86); }
+#tally { left: 24px; bottom: 24px; display: flex; }
+#tally div { width: 104px; padding: 9px 0 8px; text-align: center; }
+#tally span { display: block; font: 800 25px/1.1 var(--display); font-stretch: 125%; font-variant-numeric: tabular-nums; }
+#tally small { color: var(--haze); font-size: 11px; }
+#tally .low { color: var(--crit); }
+#ammo { right: 24px; bottom: 24px; padding: 12px 18px 12px 16px; display: flex; align-items: center; gap: 16px; }
+#ammo::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--cloud); transform-origin: left; transform: scaleX(var(--left, 0)); }
+#ammo p { font: 850 44px/1 var(--display); font-stretch: 125%; min-width: 116px; white-space: nowrap; }
+#ammo small { margin-left: 6px; font: 700 18px/1 var(--body); color: var(--haze); }
+#pips { display: flex; gap: 4px; }
+#pips i { width: 7px; height: 34px; border: 1.5px solid var(--haze); border-radius: 4px 4px 0 0; }
+#pips.many { gap: 2px; }
+#pips.many i { width: calc(130px / var(--n) - 2px); height: 26px; border-width: 1px; border-radius: 2px 2px 0 0; }
+#pips i.on { background: var(--crit); border-color: var(--crit); }
+
+@media (max-width: 1000px) { #specs { display: none !important; } }
+@media (max-height: 760px) { #panel > header { padding-top: 18px; padding-bottom: 12px; } h1 { font-size: 32px; } #r-head strong { font-size: 64px; } }
+@media (prefers-reduced-motion: reduce) { #pops span { animation-name: none; animation-duration: .75s; } }

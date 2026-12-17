@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cloudbreak aim trainer</title>
+<meta name="claude:search" content="A first-person 3D aim trainer with a sniper, an assault rifle and a fast-firing submachine gun, played in the browser with a mouse and keyboard. Pick a 60-second, one-loadout, fly trainer or free practice drill, then shoot still, strafing, evasive or flying targets in a white walled arena above the clouds, with a scythe that dashes or a battle axe that spins for close range. Shows accuracy, headshots and a map of where each shot landed. Similar to Aim Lab or KovaaK's, FPS practice range.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@125,700..900&family=B612:wght@400;700&display=swap">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body data-screen="menu">
+<canvas id="view" tabindex="-1"></canvas>
+
+<div id="scope" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b></div>
+
+<div id="hud" aria-hidden="true">
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <svg id="ring" viewBox="-30 -30 60 60"><circle r="26" class="track"/><circle r="26" class="fill" pathLength="1"/></svg>
+  <svg id="marker" viewBox="-30 -30 60 60"><path d="M-20-20L-8-8M20-20L8-8M-20 20L-8 8M20 20L8 8"/></svg>
+  <svg id="arrow" viewBox="-20 -20 40 40"><path d="M-8-13L12 0L-8 13L-3 0Z"/></svg>
+  <div id="pops"></div>
+  <div id="count"></div>
+  <div id="note"></div>
+  <div class="plate" id="tally">
+    <div><span id="h-time">60.0</span><small id="h-timelabel">seconds</small></div>
+    <div><span id="h-kills">0</span><small id="h-killslabel">kills</small></div>
+    <div><span id="h-acc">–</span><small>accuracy</small></div>
+  </div>
+  <div class="plate" id="ammo">
+    <div id="pips"></div>
+    <p><span id="h-mag">4</span><small>/ <span id="h-res">12</span></small></p>
+  </div>
+</div>
+
+<main id="panel">
+  <header>
+    <h1>Cloudbreak</h1>
+    <p class="only-menu">Aim practice above the clouds.</p>
+    <p class="only-pause">Paused.</p>
+  </header>
+
+  <section class="only-results" id="results">
+    <p id="r-head"><strong id="r-kills">0</strong> <span id="r-word">kills</span></p>
+    <p id="r-how"></p>
+    <p id="r-best"></p>
+    <div id="r-grid">
+      <dl id="r-stats"></dl>
+      <figure>
+        <svg id="shotmap" viewBox="-110 -215 220 230" role="img" aria-label="Where your shots landed on the target"></svg>
+        <figcaption id="r-tip"></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <form id="setup" onsubmit="return false">
+    <fieldset class="not-results" id="f-weapon">
+      <legend>Weapon</legend>
+      <div class="seg">
+        <label><input type="radio" name="weapon" value="sniper" id="w-sniper"><span>Sniper</span></label>
+        <label><input type="radio" name="weapon" value="assault" id="w-assault"><span>Assault rifle</span></label>
+        <label><input type="radio" name="weapon" value="wildcat" id="w-wildcat"><span>Wildcat</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="not-results" id="f-melee">
+      <legend>Melee</legend>
+      <div class="seg two">
+        <label><input type="radio" name="melee" value="scythe" id="w-scythe"><span>Scythe</span></label>
+        <label><input type="radio" name="melee" value="axe" id="w-axe"><span>Battle axe</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="only-menu" id="f-mode">
+      <legend>Drill</legend>
+      <label class="row"><input type="radio" name="mode" value="timed" id="m-timed"><span><b>60 seconds</b>As many kills as you can. Ammo restocks when you run dry.</span></label>
+      <label class="row"><input type="radio" name="mode" value="loadout" id="m-loadout"><span><b><i class="sniper">16 shots</i><i class="assault">120 shots</i><i class="wildcat">150 shots</i></b>One full loadout, <i class="sniper">4 loaded and 12 spare</i><i class="assault">20 loaded and 100 spare</i><i class="wildcat">30 loaded and 120 spare</i>. No clock.</span></label>
+      <label class="row"><input type="radio" name="mode" value="fly" id="m-fly"><span><b>Fly trainer</b>One target at a time flies up from the ground and back down, for 60 seconds. 15 points a kill, 5 per <i class="sniper">body shot</i><i class="auto">50 damage</i>, minus 5 if it lands. You stay in the ramp’s third of the map.</span></label>
+      <label class="row"><input type="radio" name="mode" value="free" id="m-free"><span><b>Free practice</b>No limits. Stop whenever you like.</span></label>
+    </fieldset>
+    <fieldset class="only-menu" id="f-targets">
+      <legend>Targets</legend><!-- hidden in the fly trainer, which sets its own -->
+      <div class="seg" id="motion">
+        <label><input type="radio" name="motion" value="still" id="t-still"><span>Still</span></label>
+        <label><input type="radio" name="motion" value="strafe" id="t-strafe"><span>Strafing</span></label>
+        <label><input type="radio" name="motion" value="evasive" id="t-evasive"><span>Evasive</span></label>
+      </div>
+      <label class="slide" for="s-count"><span>How many at once</span><output id="o-count"></output><input type="range" id="s-count" min="1" max="8" step="1"></label>
+    </fieldset>
+    <fieldset class="not-results">
+      <legend>Aim</legend>
+      <label class="slide" for="s-sens"><span>Sensitivity</span><output id="o-sens"></output><input type="range" id="s-sens" min="0.1" max="8" step="0.05"></label>
+      <p class="hint" id="cm"></p>
+      <label class="slide" for="s-scopeSens"><span>Scoped multiplier</span><output id="o-scopeSens"></output><input type="range" id="s-scopeSens" min="0.3" max="2" step="0.05"></label>
+      <label class="slide" for="s-fov"><span>Field of view</span><output id="o-fov"></output><input type="range" id="s-fov" min="80" max="120" step="1"></label>
+      <label class="slide" for="s-volume"><span>Volume</span><output id="o-volume"></output><input type="range" id="s-volume" min="0" max="100" step="5"></label>
+      <div class="seg two">
+        <label><input type="radio" name="scopeMode" value="hold" id="sc-hold"><span>Hold to <i class="sniper">scope</i><i class="auto">aim</i></span></label>
+        <label><input type="radio" name="scopeMode" value="toggle" id="sc-toggle"><span>Press to toggle</span></label>
+      </div>
+    </fieldset>
+  </form>
+
+  <footer>
+    <p id="error" role="alert"></p>
+    <div class="buttons">
+      <button class="go only-menu" id="b-start" type="button">Start</button>
+      <button class="go only-pause" id="b-resume" type="button">Resume</button>
+      <button class="go only-results" id="b-again" type="button">Play again</button>
+      <button class="only-pause" id="b-restart" type="button">Restart</button>
+      <button class="only-pause" id="b-end" type="button">End round</button>
+      <button class="only-results" id="b-menu" type="button">Change drill</button>
+      <button class="only-menu" id="b-full" type="button">Fullscreen</button>
+    </div>
+    <p class="keys not-results"><span><kbd>WASD</kbd> move</span> <span><kbd>Space</kbd> jump, hold to climb</span> <span><kbd>C</kbd> slide</span> <span><kbd>Left click</kbd> fire<i class="auto">, hold for auto</i></span> <span><kbd>Right click</kbd> or <kbd>E</kbd> <i class="sniper">scope</i><i class="auto">aim</i></span> <span><kbd>R</kbd> reload</span> <span><kbd>F</kbd> <i class="scythe">scythe, then <kbd>E</kbd> or <kbd>Right click</kbd> dash</i><i class="axe">axe spin, hold and <kbd>Left click</kbd> to swing</i></span> <span><kbd>Esc</kbd> pause</span></p>
+  </footer>
+</main>
+
+<div id="specs" class="only-menu"><dl id="spec"></dl><dl id="spec-melee"></dl></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
